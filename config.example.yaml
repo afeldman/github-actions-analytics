@@ -1,0 +1,75 @@
+# GitHub Actions Analytics Configuration
+
+# Server configuration (for API service)
+server:
+  host: "0.0.0.0"
+  port: 8080
+
+# Database configuration
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "password"
+  name: "github_actions_analytics"
+  ssl_mode: "disable"
+  max_conns: 10
+
+# GitHub configuration
+github:
+  # GitHub Personal Access Token (required)
+  # Generate at: https://github.com/settings/tokens
+  # Required scopes: repo, workflow, read:org
+  token: "your-github-token-here"
+  
+  # GitHub organization name (required)
+  organization: "your-org-name"
+  
+  # GitHub Enterprise configuration (optional)
+  # base_url: "https://github.example.com/api/v3"
+  # upload_url: "https://github.example.com/api/uploads"
+  
+  # Rate limiting (requests per hour)
+  requests_per_hour: 4000
+  
+  # Cache TTL
+  cache_ttl: "5m"
+
+# Collector configuration
+collector:
+  # Collection interval
+  interval: "15m"
+  
+  # How far back to collect data on first run (days)
+  initial_lookback_days: 30
+  
+  # How many days of history to keep
+  retention_days: 90
+  
+  # Maximum number of repositories to process per run
+  max_repos_per_run: 50
+  
+  # Maximum number of workflow runs to collect per repository
+  max_runs_per_repo: 100
+  
+  # Whether to collect job details
+  collect_job_details: true
+  
+  # Whether to collect workflow definitions
+  collect_workflows: true
+  
+  # Whether to skip archived repositories
+  skip_archived: true
+  
+  # Parallel workers for collection
+  workers: 5
+
+# Logging configuration
+logging:
+  level: "info"
+  format: "json"  # json or text
+
+# Metrics configuration
+metrics:
+  enabled: true
+  path: "/metrics"

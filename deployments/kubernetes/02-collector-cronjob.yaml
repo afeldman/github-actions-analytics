@@ -1,0 +1,96 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: github-actions-collector
+  namespace: github-actions-analytics
+spec:
+  schedule: "*/15 * * * *"  # Every 15 minutes
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: github-actions-collector
+            component: collector
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: collector
+            image: your-registry/github-actions-analytics:latest
+            imagePullPolicy: IfNotPresent
+            command: ["/app/github-actions-collector"]
+            args: ["run", "--once"]
+            env:
+            - name: GHA_ANALYTICS_DB_HOST
+              value: "postgres-service"
+            - name: GHA_ANALYTICS_DB_PORT
+              value: "5432"
+            - name: GHA_ANALYTICS_DB_USER
+              value: "postgres"
+            - name: GHA_ANALYTICS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: github-actions-analytics-secrets
+                  key: database-password
+            - name: GHA_ANALYTICS_DB_NAME
+              value: "github_actions_analytics"
+            - name: GHA_ANALYTICS_DB_SSL_MODE
+              value: "disable"
+            - name: GHA_ANALYTICS_GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: github-actions-analytics-secrets
+                  key: github-token
+            - name: GHA_ANALYTICS_GITHUB_ORG
+              valueFrom:
+                configMapKeyRef:
+                  name: github-actions-analytics-config
+                  key: github.organization
+            - name: GHA_ANALYTICS_COLLECTOR_INTERVAL
+              value: "15m"
+            - name: GHA_ANALYTICS_COLLECTOR_INITIAL_LOOKBACK_DAYS
+              value: "30"
+            - name: GHA_ANALYTICS_COLLECTOR_RETENTION_DAYS
+              value: "90"
+            - name: GHA_ANALYTICS_COLLECTOR_MAX_REPOS_PER_RUN
+              value: "50"
+            - name: GHA_ANALYTICS_COLLECTOR_MAX_RUNS_PER_REPO
+              value: "100"
+            - name: GHA_ANALYTICS_COLLECTOR_JOB_DETAILS
+              value: "true"
+            - name: GHA_ANALYTICS_COLLECTOR_WORKFLOWS
+              value: "true"
+            - name: GHA_ANALYTICS_COLLECTOR_WORKERS
+              value: "5"
+            - name: GHA_ANALYTICS_LOG_LEVEL
+              value: "info"
+            - name: GHA_ANALYTICS_LOG_FORMAT
+              value: "json"
+            resources:
+              requests:
+                memory: "256Mi"
+                cpu: "250m"
+              limits:
+                memory: "512Mi"
+                cpu: "500m"
+            livenessProbe:
+              exec:
+                command:
+                - sh
+                - -c
+                - 'pgrep -f "github-actions-collector"'
+              initialDelaySeconds: 30
+              periodSeconds: 10
+            readinessProbe:
+              exec:
+                command:
+                - sh
+                - -c
+                - 'test -f /tmp/collector.ready || exit 1'
+              initialDelaySeconds: 5
+              periodSeconds: 5

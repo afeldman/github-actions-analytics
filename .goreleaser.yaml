@@ -1,0 +1,130 @@
+version: 2
+
+project_name: pipelinepulse
+
+before:
+  hooks:
+    - go mod tidy
+    - go vet ./...
+
+builds:
+  - id: collector
+    binary: github-actions-collector
+    main: ./cmd/collector
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+  - id: api
+    binary: github-actions-api
+    main: ./cmd/api
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: collector
+    builds: [collector]
+    name_template: "{{ .ProjectName }}-collector_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - config.example.yaml
+      - README.md
+
+  - id: api
+    builds: [api]
+    name_template: "{{ .ProjectName }}-api_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - config.example.yaml
+      - README.md
+
+dockers:
+  - id: collector
+    ids: [collector]
+    image_templates:
+      - "ghcr.io/afeldman/pipelinepulse-collector:{{ .Version }}"
+      - "ghcr.io/afeldman/pipelinepulse-collector:latest"
+    dockerfile: Dockerfile.collector
+    build_flag_templates:
+      - "--label=org.opencontainers.image.title=PipelinePulse Collector"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .Commit }}"
+      - "--label=org.opencontainers.image.created={{ .Date }}"
+      - "--platform=linux/amd64"
+
+  - id: api
+    ids: [api]
+    image_templates:
+      - "ghcr.io/afeldman/pipelinepulse-api:{{ .Version }}"
+      - "ghcr.io/afeldman/pipelinepulse-api:latest"
+    dockerfile: Dockerfile.api
+    build_flag_templates:
+      - "--label=org.opencontainers.image.title=PipelinePulse API"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .Commit }}"
+      - "--label=org.opencontainers.image.created={{ .Date }}"
+      - "--platform=linux/amd64"
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - Merge pull request
+      - Merge branch
+  groups:
+    - title: "New Features"
+      regexp: "^feat"
+      order: 0
+    - title: "Bug Fixes"
+      regexp: "^fix"
+      order: 1
+    - title: "Other Changes"
+      order: 999
+
+release:
+  draft: false
+  prerelease: auto
+  name_template: "v{{ .Version }}"
+  footer: |
+    ## Docker Images
+
+    ```bash
+    docker pull ghcr.io/afeldman/pipelinepulse-collector:{{ .Version }}
+    docker pull ghcr.io/afeldman/pipelinepulse-api:{{ .Version }}
+    ```
+
+    See [README](README.md) for full documentation.
