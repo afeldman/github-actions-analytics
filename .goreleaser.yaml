@@ -16,7 +16,6 @@ builds:
     goos:
       - linux
       - darwin
-      - windows
     goarch:
       - amd64
       - arm64
@@ -34,7 +33,6 @@ builds:
     goos:
       - linux
       - darwin
-      - windows
     goarch:
       - amd64
       - arm64
@@ -47,20 +45,16 @@ builds:
 archives:
   - id: collector
     builds: [collector]
+    formats: [tar.gz]
     name_template: "{{ .ProjectName }}-collector_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    format_overrides:
-      - goos: windows
-        formats: [zip]
     files:
       - config.example.yaml
       - README.md
 
   - id: api
     builds: [api]
+    formats: [tar.gz]
     name_template: "{{ .ProjectName }}-api_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    format_overrides:
-      - goos: windows
-        formats: [zip]
     files:
       - config.example.yaml
       - README.md
@@ -94,6 +88,34 @@ dockers:
 
 checksum:
   name_template: "checksums.txt"
+
+homebrew_casks:
+  - name: pipelinepulse-collector
+    ids: [collector]
+    repository:
+      owner: afeldman
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: "https://github.com/afeldman/github-actions-analytics"
+    description: "GitHub Actions metrics collector (PipelinePulse)"
+    license: "Apache-2.0"
+    binaries:
+      - github-actions-collector
+    skip_upload: auto
+  - name: pipelinepulse-api
+    ids: [api]
+    repository:
+      owner: afeldman
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: "https://github.com/afeldman/github-actions-analytics"
+    description: "GitHub Actions REST API (PipelinePulse)"
+    license: "Apache-2.0"
+    binaries:
+      - github-actions-api
+    skip_upload: auto
 
 changelog:
   sort: asc

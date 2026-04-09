@@ -13,13 +13,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
@@ -34,8 +32,34 @@ jobs:
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:
-          distribution: goreleaser
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+  update-fish-food-collector:
+    needs: [release]
+    uses: afeldman/fish-food/.github/workflows/update-food.yml@master
+    with:
+      name: pipelinepulse-collector
+      binary: github-actions-collector
+      version: ${{ github.ref_name }}
+      description: "GitHub Actions metrics collector (PipelinePulse)"
+      github_repo: afeldman/github-actions-analytics
+      archive_template: "pipelinepulse-collector_{version}_{os}_{arch}.tar.gz"
+    secrets:
+      fish_food_token: ${{ secrets.FISH_FOOD_TOKEN }}
+
+  update-fish-food-api:
+    needs: [release]
+    uses: afeldman/fish-food/.github/workflows/update-food.yml@master
+    with:
+      name: pipelinepulse-api
+      binary: github-actions-api
+      version: ${{ github.ref_name }}
+      description: "GitHub Actions REST API (PipelinePulse)"
+      github_repo: afeldman/github-actions-analytics
+      archive_template: "pipelinepulse-api_{version}_{os}_{arch}.tar.gz"
+    secrets:
+      fish_food_token: ${{ secrets.FISH_FOOD_TOKEN }}
